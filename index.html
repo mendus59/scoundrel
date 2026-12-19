@@ -131,6 +131,9 @@
           </div>
           <div class="action-area">
             <div class="turn-info" id="turn-info"></div>
+            <button class="btn" id="btn-undo" title="Undo your last move in this room (Z)">
+              <span class="btn-icon">↶</span> Undo
+            </button>
             <button class="btn big" id="btn-avoid" title="Avoid this room (A)">
               <span class="btn-icon">🏃</span> Flee the Room
             </button>
@@ -176,7 +179,10 @@
         <div><span>Score</span><b id="end-score">0</b></div>
         <div><span>Best</span><b id="end-best">0</b></div>
       </div>
-      <button class="btn big glow" id="btn-again">Descend Again</button>
+      <div class="end-actions">
+        <button class="btn big" id="btn-end-undo" title="Take back your last move (Z)">↶ Undo last move</button>
+        <button class="btn big glow" id="btn-again">Descend Again</button>
+      </div>
     </div>
   </div>
 
@@ -195,9 +201,10 @@
           <li>Each turn a <b>Room</b> of 4 cards is dealt. Choose 3 of them one at a time. The 4th stays for the next room.</li>
           <li>You may <b>flee</b> a room before touching it: all 4 cards go to the bottom of the dungeon. You can't flee two rooms in a row.</li>
           <li>Once your weapon slays a monster, it can only be used on monsters of <b>equal or lower</b> value than the last one it slew. You can always fight barehanded and take full damage.</li>
+          <li>You can <b>undo</b> moves within a room until you learn something new: once you flee or new cards are dealt, earlier moves are locked in.</li>
           <li>Clear the whole dungeon to win. Your score is your remaining health (plus the potion's value if you end at full health on a potion). If you die, remaining monsters are subtracted.</li>
         </ul>
-        <p class="keys"><kbd>1</kbd>–<kbd>4</kbd> pick a card · <kbd>W</kbd>/<kbd>B</kbd> weapon or barehanded · <kbd>A</kbd> flee · <kbd>F</kbd> full screen · <kbd>M</kbd> mute · <kbd>N</kbd> new run</p>
+        <p class="keys"><kbd>1</kbd>–<kbd>4</kbd> pick a card · <kbd>W</kbd>/<kbd>B</kbd> weapon or barehanded · <kbd>A</kbd> flee · <kbd>Z</kbd> undo · <kbd>F</kbd> full screen · <kbd>M</kbd> mute · <kbd>N</kbd> new run</p>
       </div>
       <button class="btn big" id="btn-help-close">Back to the Dungeon</button>
     </div>

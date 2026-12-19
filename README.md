@@ -11,7 +11,8 @@ An animated, browser-based version of **Scoundrel**, the single player rogue-lik
 - Animated dealing, flipping, hovering cards that bob, weapon swings and slashes, monster lunges with claw marks, healing motes, screen shake, damage numbers and particles.
 - Procedurally generated sound effects and dungeon ambience (Web Audio, no audio files).
 - Starts windowed; full screen mode with `F` or the button (`Esc` leaves it).
-- Keyboard controls: `1`–`4` pick a card, `W`/`B` fight with weapon or barehanded, `A` flee, `M` mute, `H` rules, `N` new run.
+- Keyboard controls: `1`–`4` pick a card, `W`/`B` fight with weapon or barehanded, `A` flee, `Z` undo, `M` mute, `H` rules, `N` new run.
+- Undo moves within a room until new information is revealed (a room is fled or new cards are dealt), including taking back a fatal move.
 - Works on desktop and phones. Best score is saved in your browser.
 
 ## Rules note

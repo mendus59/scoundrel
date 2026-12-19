@@ -51,6 +51,42 @@ export class Game {
     this.lastCard = null;
     this.over = false;
     this.won = false;
+    // Snapshots for undo. Cleared whenever new information is revealed
+    // (cards dealt from the dungeon, or a room fled).
+    this.history = [];
+  }
+
+  snapshot() {
+    return {
+      dungeon: this.dungeon.slice(),
+      room: this.room.slice(),
+      discard: this.discard.slice(),
+      health: this.health,
+      weapon: this.weapon ? { card: this.weapon.card, slain: this.weapon.slain.slice() } : null,
+      avoidedLast: this.avoidedLast,
+      potionUsedThisTurn: this.potionUsedThisTurn,
+      chosenThisTurn: this.chosenThisTurn,
+      turn: this.turn,
+      lastCard: this.lastCard,
+      over: this.over,
+      won: this.won,
+    };
+  }
+
+  canUndo() {
+    return this.history.length > 0 && !(this.over && this.won);
+  }
+
+  undo() {
+    if (!this.canUndo()) return null;
+    const s = this.history.pop();
+    Object.assign(this, s, {
+      dungeon: s.dungeon.slice(),
+      room: s.room.slice(),
+      discard: s.discard.slice(),
+      weapon: s.weapon ? { card: s.weapon.card, slain: s.weapon.slain.slice() } : null,
+    });
+    return s;
   }
 
   roomCards() {
@@ -67,6 +103,7 @@ export class Game {
     for (let slot = 0; slot < ROOM_SIZE && this.dungeon.length; slot++) {
       if (!this.room[slot]) {
         const card = this.dungeon.shift();
+        this.history = [];
         this.room[slot] = card;
         dealt.push({ card, slot });
       }
@@ -83,6 +120,7 @@ export class Game {
   avoid() {
     if (!this.canAvoid()) return null;
     const scooped = this.roomCards();
+    this.history = [];
     this.dungeon.push(...scooped);
     this.room = [null, null, null, null];
     this.avoidedLast = true;
@@ -107,6 +145,7 @@ export class Game {
   play(slot, mode = 'auto') {
     const card = this.room[slot];
     if (this.over || !card) return null;
+    this.history.push(this.snapshot());
     this.room[slot] = null;
     this.chosenThisTurn++;
     this.lastCard = card;

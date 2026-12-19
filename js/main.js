@@ -41,6 +41,8 @@ const ui = {
   fsBtn: $('btn-fullscreen'),
   newBtn: $('btn-new'),
   log: $('log'),
+  undoBtn: $('btn-undo'),
+  endUndoBtn: $('btn-end-undo'),
 };
 
 let game = null;
@@ -129,6 +131,8 @@ const dmgText = (d) => (d > 0 ? `<span class="bad">-${d}</span>` : '<span class=
 
 function updateTurnInfo() {
   if (!game) return;
+  ui.undoBtn.disabled = busy || !game.canUndo() || game.over;
+  ui.undoBtn.title = game.canUndo() ? 'Undo your last move in this room (Z)' : 'Nothing to undo since you last learned something new';
   const chosen = Math.min(game.chosenThisTurn, 3);
   const pips = [0, 1, 2].map((i) => `<i class="pip ${i < chosen ? 'on' : ''}"></i>`).join('');
   const lastRoom = game.dungeon.length === 0;
@@ -551,11 +555,86 @@ async function endGame() {
     const left = [...game.dungeon, ...game.roomCards()].filter((c) => c.type === 'monster');
     $('end-sub').textContent = `Slain in room ${game.turn}. ${left.length} monsters still lurk below.`;
   }
+  ui.endUndoBtn.classList.toggle('hidden', !game.canUndo());
   $('end-score').textContent = score;
   $('end-best').textContent = `${best}${isBest ? ' ★' : ''}`;
   updateAll();
   await wait(game.won ? 1400 : 1100);
+  if (!game.over) return; // undone while the death animation played
   ui.endOverlay.classList.remove('hidden');
+}
+
+// Rebuild the table from the engine state (used after undo).
+function renderFromState() {
+  clearTable();
+  game.room.forEach((card, slot) => {
+    if (!card) return;
+    const el = createCardEl(card);
+    el.classList.remove('face-down');
+    cardEls.set(card.id, el);
+    bindCard(el);
+    ui.slots[slot].appendChild(el);
+  });
+  if (game.weapon) {
+    const wEl = createCardEl(game.weapon.card);
+    wEl.classList.remove('face-down');
+    wEl.classList.add('equipped');
+    cardEls.set(game.weapon.card.id, wEl);
+    ui.weaponSlot.appendChild(wEl);
+    const n = game.weapon.slain.length;
+    setStack(n);
+    game.weapon.slain.forEach((card, i) => {
+      const el = createCardEl(card);
+      el.classList.remove('face-down');
+      el.classList.add('slain');
+      if (i === n - 1) el.classList.add('latest');
+      el.style.left = `calc(var(--stack-gap) * ${i + 1})`;
+      cardEls.set(card.id, el);
+      ui.weaponStack.appendChild(el);
+    });
+  }
+  shownDiscard = game.discard.length;
+  renderPile(ui.dungeon, game.dungeon.length);
+  renderPile(ui.discard, shownDiscard);
+  setHealth(game.health, true);
+}
+
+async function undoMove() {
+  if (!game || !game.canUndo()) {
+    if (game && !busy) audio.play('denied');
+    return;
+  }
+  if (busy && !game.over) return;
+  audio.unlock();
+  closeChoice();
+  busy = true;
+  const before = new Set([...game.roomCards(), ...(game.weapon ? [game.weapon.card, ...game.weapon.slain] : [])].map((c) => c.id));
+  const wasOver = game.over;
+  game.undo();
+  if (wasOver) {
+    ui.endOverlay.classList.add('hidden');
+    ui.scene.classList.remove('dead', 'won');
+    ui.portrait.classList.remove('dead');
+  }
+  ui.log.firstElementChild?.remove();
+  log('↶ Took back a move');
+  audio.play('rewind');
+  fx.flash('rewind');
+  restart(ui.scene, 'rewinding');
+  renderFromState();
+  // Highlight the cards that came back.
+  cardEls.forEach((el, id) => {
+    if (!before.has(id)) {
+      restart(el, 'arrive');
+      restart(el, 'glint');
+      const c = fx.center(el);
+      fx.impact(c.x, c.y, 'gold');
+    }
+  });
+  busy = false;
+  updateAll();
+  await wait(500);
+  ui.scene.classList.remove('rewinding');
 }
 
 function clearTable() {
@@ -657,6 +736,8 @@ ui.newBtn.addEventListener('click', () => {
   if (!busy || (game && game.over)) newGame();
 });
 ui.avoidBtn.addEventListener('click', (e) => { e.stopPropagation(); avoidRoom(); });
+ui.undoBtn.addEventListener('click', (e) => { e.stopPropagation(); undoMove(); });
+ui.endUndoBtn.addEventListener('click', () => undoMove());
 
 function start(fullscreen) {
   audio.unlock();
@@ -682,8 +763,13 @@ $('btn-title-help').addEventListener('click', openHelp);
 $('btn-help-close').addEventListener('click', closeHelp);
 
 document.addEventListener('keydown', (e) => {
-  if (e.metaKey || e.ctrlKey || e.altKey) return;
   const key = e.key.toLowerCase();
+  if ((e.metaKey || e.ctrlKey) && key === 'z' && started && ui.helpOverlay.classList.contains('hidden')) {
+    e.preventDefault();
+    undoMove();
+    return;
+  }
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
   if (key === 'escape') {
     closeChoice();
     if (!ui.helpOverlay.classList.contains('hidden')) closeHelp();
@@ -702,8 +788,10 @@ document.addEventListener('keydown', (e) => {
   if (!ui.helpOverlay.classList.contains('hidden')) return;
   if (!ui.endOverlay.classList.contains('hidden')) {
     if (key === 'enter' || key === 'n') newGame();
+    else if (key === 'z' || key === 'u') undoMove();
     return;
   }
+  if (key === 'z' || key === 'u') { undoMove(); return; }
   if (key >= '1' && key <= '4') onCardClick(Number(key) - 1);
   else if (key === 'w' && choiceSlot !== null) ui.choiceWeapon.click();
   else if (key === 'b' && choiceSlot !== null) ui.choiceBare.click();

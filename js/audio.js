@@ -159,6 +159,10 @@ const SFX = {
       tone({ type: 'sine', freq: f * 2, at: i * 0.14, attack: 0.01, decay: 0.2, peak: 0.04 });
     });
   },
+  rewind() {
+    noise({ freq: 4000, to: 300, q: 1.2, attack: 0.05, decay: 0.35, peak: 0.3 });
+    [1046.5, 783.99, 659.25, 523.25].forEach((f, i) => tone({ type: 'sine', freq: f, at: i * 0.05, decay: 0.25, peak: 0.07 }));
+  },
   click() {
     tone({ type: 'triangle', freq: 900, to: 600, decay: 0.06, peak: 0.08 });
   },

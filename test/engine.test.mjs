@@ -84,3 +84,44 @@ test('random full games always terminate', () => {
     if (g.won) assert.equal(g.dungeon.length + g.roomCards().length, 0);
   }
 });
+
+test('undo restores state within a room', () => {
+  const g = make([['D', 5], ['S', 9], ['H', 4], ['C', 2], ['C', 3], ['C', 4], ['C', 5]]);
+  g.startTurn();
+  g.play(0);
+  g.play(1, 'weapon');
+  assert.equal(g.health, 16);
+  assert.ok(g.canUndo());
+  g.undo();
+  assert.equal(g.health, 20);
+  assert.equal(g.weapon.slain.length, 0);
+  assert.equal(g.room[1].id, 'S9');
+  g.undo();
+  assert.equal(g.weapon, null);
+  assert.equal(g.chosenThisTurn, 0);
+  assert.equal(g.canUndo(), false);
+});
+
+test('undo is cleared once a new room is dealt or a room is fled', () => {
+  const g = make([['C', 2], ['C', 3], ['C', 4], ['C', 5], ['C', 6], ['C', 7], ['C', 8], ['C', 9]]);
+  g.startTurn();
+  g.play(0); g.play(1);
+  assert.ok(g.canUndo());
+  g.play(2); // turn complete, new cards dealt
+  assert.equal(g.canUndo(), false);
+  const h = make([['C', 2], ['C', 3], ['C', 4], ['C', 5], ['C', 6], ['C', 7], ['C', 8], ['C', 9]]);
+  h.startTurn();
+  h.avoid();
+  assert.equal(h.canUndo(), false);
+});
+
+test('undo works after dying mid-room', () => {
+  const g = make([['S', 14], ['S', 13], ['C', 2], ['C', 3], ['C', 4]]);
+  g.startTurn();
+  g.play(0);
+  g.play(1);
+  assert.ok(g.over && !g.won && g.canUndo());
+  g.undo();
+  assert.equal(g.over, false);
+  assert.equal(g.health, 6);
+});
