@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Scoundrel · A Rogue-like Card Game</title>
+  <meta name="description" content="Scoundrel, the single player rogue-like card game by Zach Gage and Kurt Bieg, as an animated web game.">
+  <meta name="theme-color" content="#0d0907">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🗡️</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@500;700;900&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="scene">
+    <!-- Dungeon wall -->
+    <svg class="bg-wall" aria-hidden="true" preserveAspectRatio="xMidYMid slice" viewBox="0 0 1600 1000">
+      <defs>
+        <pattern id="bricks" width="180" height="90" patternUnits="userSpaceOnUse">
+          <rect width="180" height="90" fill="#0b0807"/>
+          <rect x="3" y="3" width="84" height="40" rx="4" fill="#2a221d"/>
+          <rect x="93" y="3" width="84" height="40" rx="4" fill="#251e1a"/>
+          <rect x="-42" y="48" width="84" height="39" rx="4" fill="#2c241f"/>
+          <rect x="48" y="48" width="84" height="39" rx="4" fill="#231c18"/>
+          <rect x="138" y="48" width="84" height="39" rx="4" fill="#2c241f"/>
+          <rect x="3" y="3" width="84" height="4" rx="2" fill="#3a302a" opacity=".6"/>
+          <rect x="93" y="3" width="84" height="4" rx="2" fill="#3a302a" opacity=".6"/>
+          <rect x="48" y="48" width="84" height="4" rx="2" fill="#3a302a" opacity=".6"/>
+        </pattern>
+        <filter id="grain" x="0" y="0" width="100%" height="100%">
+          <feTurbulence type="fractalNoise" baseFrequency=".75" numOctaves="3" stitchTiles="stitch"/>
+          <feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .9 -.1"/>
+        </filter>
+        <filter id="blotch" x="0" y="0" width="100%" height="100%">
+          <feTurbulence type="fractalNoise" baseFrequency=".008" numOctaves="3" seed="7"/>
+          <feColorMatrix values="0 0 0 0 .02  0 0 0 0 .04  0 0 0 0 .02  0 0 0 1.4 -.55"/>
+        </filter>
+      </defs>
+      <rect width="1600" height="1000" fill="url(#bricks)"/>
+      <rect width="1600" height="1000" filter="url(#blotch)"/>
+      <rect width="1600" height="1000" filter="url(#grain)" opacity=".55"/>
+    </svg>
+    <div class="bg-light" aria-hidden="true"></div>
+
+    <!-- Thematic dressing -->
+    <div class="banner left" aria-hidden="true"><span>♠</span></div>
+    <div class="banner right" aria-hidden="true"><span>♥</span></div>
+    <div class="chain left" aria-hidden="true"></div>
+    <div class="chain right" aria-hidden="true"></div>
+    <div class="torch left" aria-hidden="true">
+      <div class="torch-glow"></div>
+      <div class="flame"><i></i><i></i><i></i></div>
+      <div class="sconce"></div>
+    </div>
+    <div class="torch right" aria-hidden="true">
+      <div class="torch-glow"></div>
+      <div class="flame"><i></i><i></i><i></i></div>
+      <div class="sconce"></div>
+    </div>
+    <div class="cobweb tl" aria-hidden="true"></div>
+    <div class="cobweb tr" aria-hidden="true"></div>
+    <div class="skull-pile left" aria-hidden="true">💀<span>🕯️</span></div>
+    <div class="skull-pile right" aria-hidden="true"><span>🕯️</span>💀</div>
+    <div class="fog" aria-hidden="true"></div>
+
+    <main id="game">
+      <header class="hud">
+        <div class="hero" id="hero">
+          <div class="portrait" id="portrait">
+            <svg viewBox="0 0 64 64" aria-hidden="true">
+              <defs><linearGradient id="helm" x1="0" x2="1"><stop offset="0" stop-color="#6f7b88"/><stop offset=".5" stop-color="#e8eef5"/><stop offset="1" stop-color="#6f7b88"/></linearGradient></defs>
+              <path d="M32 6c-12 0-20 9-20 21v15l6 10h28l6-10V27C52 15 44 6 32 6z" fill="url(#helm)" stroke="#2a2f36" stroke-width="2"/>
+              <path d="M18 30h28v5H35v14h-6V35H18z" fill="#14171b"/>
+              <path d="M32 6v24" stroke="#2a2f36" stroke-width="2"/>
+              <path d="M32 2c4 6 12 6 16 2-2 6-8 9-16 8z" fill="#b3202f"/>
+            </svg>
+          </div>
+          <div class="health">
+            <div class="health-label"><span>Health</span><span id="hp-text">20 / 20</span></div>
+            <div class="health-bar" id="health-bar">
+              <div class="hp-ghost" id="hp-ghost"></div>
+              <div class="hp-fill" id="hp-fill"></div>
+              <div class="hp-ticks"></div>
+            </div>
+          </div>
+        </div>
+        <div class="title-plate">
+          <h1>Scoundrel</h1>
+          <div class="sub"><span>Room <b id="room-num">1</b></span><span class="dot">◆</span><span>Best <b id="best-score">—</b></span></div>
+        </div>
+        <div class="controls">
+          <button class="icon-btn" id="btn-help" title="How to play (H)" aria-label="How to play">?</button>
+          <button class="icon-btn" id="btn-sound" title="Sound (M)" aria-label="Toggle sound"></button>
+          <button class="icon-btn" id="btn-fullscreen" title="Full screen (F, Esc to exit)" aria-label="Toggle full screen"></button>
+          <button class="btn" id="btn-new" title="Start a new run (N)">New run</button>
+        </div>
+      </header>
+
+      <section class="table">
+        <div class="table-cloth">
+          <i class="ornament tl"></i><i class="ornament tr"></i><i class="ornament bl"></i><i class="ornament br"></i>
+          <div class="pile-area dungeon-area">
+            <div class="area-label">Dungeon</div>
+            <div class="pile" id="dungeon"></div>
+            <div class="pile-count"><b id="dungeon-count">44</b> cards</div>
+          </div>
+          <div class="room-area">
+            <div class="area-label">The Room</div>
+            <div class="room" id="room">
+              <div class="slot" data-slot="0"><kbd>1</kbd></div>
+              <div class="slot" data-slot="1"><kbd>2</kbd></div>
+              <div class="slot" data-slot="2"><kbd>3</kbd></div>
+              <div class="slot" data-slot="3"><kbd>4</kbd></div>
+            </div>
+          </div>
+          <div class="pile-area discard-area">
+            <div class="area-label">Discard</div>
+            <div class="pile" id="discard"></div>
+            <div class="pile-count"><b id="discard-count">0</b> cards</div>
+          </div>
+          <div class="weapon-area">
+            <div class="area-label">Equipped Weapon</div>
+            <div class="weapon-row">
+              <div class="weapon-stack" id="weapon-stack">
+                <div class="slot weapon-slot empty" id="weapon-slot"><span class="fist">✊</span></div>
+              </div>
+              <div class="weapon-info" id="weapon-info"></div>
+              <div class="chronicle"><h3>Chronicle</h3><ol id="log"></ol></div>
+            </div>
+          </div>
+          <div class="action-area">
+            <div class="turn-info" id="turn-info"></div>
+            <button class="btn big" id="btn-avoid" title="Avoid this room (A)">
+              <span class="btn-icon">🏃</span> Flee the Room
+            </button>
+            <div class="avoid-note" id="avoid-note"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <div id="fx-layer" aria-hidden="true"></div>
+    <canvas id="fx-canvas" aria-hidden="true"></canvas>
+    <div id="flash" class="flash" aria-hidden="true"></div>
+    <div class="vignette" id="vignette" aria-hidden="true"></div>
+  </div>
+
+  <!-- Monster fight choice -->
+  <div class="choice hidden" id="choice" role="dialog" aria-label="Choose how to fight">
+    <button class="choice-btn weapon" id="choice-weapon"><span class="ci">⚔️</span><span class="ct">Use weapon</span><span class="cd" id="choice-weapon-dmg"></span></button>
+    <button class="choice-btn bare" id="choice-bare"><span class="ci">✊</span><span class="ct">Barehanded</span><span class="cd" id="choice-bare-dmg"></span></button>
+  </div>
+
+  <!-- Title screen -->
+  <div class="overlay" id="overlay-title">
+    <div class="title-card">
+      <div class="crest">⚔️</div>
+      <h1 class="logo">Scoundrel</h1>
+      <p class="tagline">A single player rogue-like card game</p>
+      <p class="credit">Original game by Zach Gage &amp; Kurt Bieg</p>
+      <button class="btn big glow" id="btn-start">Enter the Dungeon</button>
+      <div class="title-links">
+        <button class="link-btn" id="btn-start-windowed">Play windowed</button>
+        <span>·</span>
+        <button class="link-btn" id="btn-title-help">How to play</button>
+      </div>
+      <p class="hint">Full screen starts with the game. Press <kbd>Esc</kbd> to leave it, <kbd>F</kbd> to return.</p>
+    </div>
+  </div>
+
+  <!-- End screen -->
+  <div class="overlay hidden" id="overlay-end">
+    <div class="title-card end-card">
+      <div class="crest" id="end-crest">💀</div>
+      <h1 class="logo small" id="end-title">You Have Perished</h1>
+      <p class="tagline" id="end-sub"></p>
+      <div class="score-box">
+        <div><span>Score</span><b id="end-score">0</b></div>
+        <div><span>Best</span><b id="end-best">0</b></div>
+      </div>
+      <button class="btn big glow" id="btn-again">Descend Again</button>
+    </div>
+  </div>
+
+  <!-- Rules -->
+  <div class="overlay hidden" id="overlay-help">
+    <div class="title-card help-card">
+      <h2>How to Play</h2>
+      <div class="rules">
+        <p>Fight your way through a dungeon of 44 cards. You start with <b>20 health</b> and can never heal above it.</p>
+        <div class="rule-cards">
+          <div class="rule monster"><b>♣ ♠ Monsters</b><span>Deal damage equal to their value (J 11, Q 12, K 13, A 14).</span></div>
+          <div class="rule weapon"><b>♦ Weapons</b><span>Equip to reduce monster damage by the weapon's value. Equipping replaces your old weapon.</span></div>
+          <div class="rule potion"><b>♥ Potions</b><span>Heal by their value. Only one potion per room works; a second is wasted.</span></div>
+        </div>
+        <ul>
+          <li>Each turn a <b>Room</b> of 4 cards is dealt. Choose 3 of them one at a time. The 4th stays for the next room.</li>
+          <li>You may <b>flee</b> a room before touching it: all 4 cards go to the bottom of the dungeon. You can't flee two rooms in a row.</li>
+          <li>Once your weapon slays a monster, it can only be used on monsters of <b>equal or lower</b> value than the last one it slew. You can always fight barehanded and take full damage.</li>
+          <li>Clear the whole dungeon to win. Your score is your remaining health (plus the potion's value if you end at full health on a potion). If you die, remaining monsters are subtracted.</li>
+        </ul>
+        <p class="keys"><kbd>1</kbd>–<kbd>4</kbd> pick a card · <kbd>W</kbd>/<kbd>B</kbd> weapon or barehanded · <kbd>A</kbd> flee · <kbd>F</kbd> full screen · <kbd>M</kbd> mute · <kbd>N</kbd> new run</p>
+      </div>
+      <button class="btn big" id="btn-help-close">Back to the Dungeon</button>
+    </div>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
