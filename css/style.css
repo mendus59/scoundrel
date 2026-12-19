@@ -1209,7 +1209,7 @@ kbd {
   padding: 0 .12em;
   font-family: var(--font-title);
   font-weight: 900;
-  font-size: clamp(40px, 9vw, 76px);
+  font-size: clamp(34px, 8vw, 64px);
   line-height: 1;
   background: linear-gradient(#fff6d8, #f0be62 40%, #8a5a1f 58%, #f6d28c 80%, #b07a2c);
   -webkit-background-clip: text;
