@@ -666,8 +666,7 @@ function start(fullscreen) {
   started = true;
   newGame();
 }
-$('btn-start').addEventListener('click', () => start(true));
-$('btn-start-windowed').addEventListener('click', () => start(false));
+$('btn-start').addEventListener('click', () => start(false));
 $('btn-again').addEventListener('click', () => { audio.play('click'); newGame(); });
 
 function openHelp() {
@@ -697,7 +696,7 @@ document.addEventListener('keydown', (e) => {
     return;
   }
   if (!started) {
-    if (key === 'enter') start(true);
+    if (key === 'enter') start(false);
     return;
   }
   if (!ui.helpOverlay.classList.contains('hidden')) return;
